@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { CalendarRange, CreditCard, LayoutGrid, LogOut, PiggyBank, Plus, Settings, Sigma } from 'lucide-react'
-import { carregar, hoje as hojeSP, msgErro, sb, somarMeses, type Dados } from './lib'
-import { projetar } from './projecao'
+import { carregar, hoje as hojeSP, msgErro, sb, somarMeses, totalPrevisto, type Dados } from './lib'
+import { projetar, somarDias } from './projecao'
 import { AppCtx } from './ui'
 import { Entrar } from './Entrar'
 import { Saldos } from './Saldos'
@@ -53,9 +53,11 @@ function Logado() {
   const dias = useMemo(() => {
     if (!dados) return []
     try {
-      return projetar({ saldoInicial: dados.perfil.saldo_inicial, dataSaldoInicial: dados.perfil.data_saldo_inicial, ate, lancamentos: dados.lancamentos, recorrencias: dados.recorrencias, excecoes: dados.excecoes, cartoes: dados.cartoes })
+      return projetar({ saldoInicial: dados.perfil.saldo_inicial, dataSaldoInicial: dados.perfil.data_saldo_inicial, ate, lancamentos: dados.lancamentos, recorrencias: dados.recorrencias, excecoes: dados.excecoes, cartoes: dados.cartoes,
+        // Diário previsto a partir de amanhã: hoje e o passado já têm os diários reais.
+        previsaoMensal: dados.perfil.mostrar_previsao ? totalPrevisto(dados) : 0, previsaoDesde: somarDias(hoje, 1) })
     } catch (e) { setErro(msgErro(e)); return [] }
-  }, [dados, ate])
+  }, [dados, ate, hoje])
 
   if (erro && !dados) return <p className="carregando">Não deu para carregar: {erro} <button onClick={recarregar}>Tentar de novo</button></p>
   if (!dados) return <p className="carregando">Carregando…</p>

@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { ok, sb, valor as lerValor } from './lib'
+import { brl, ok, sb, totalPrevisto, valor as lerValor } from './lib'
 import { Campo, Titulo, parar, useApp } from './ui'
 
-/** Saldo inicial e tags. */
+/** Saldo inicial, previsão de diário e tags. */
 export function Ajustes() {
   const { dados, recarregar, avisar } = useApp()
   const [saldo, setSaldo] = useState(String(dados.perfil.saldo_inicial).replace('.', ',')), [data, setData] = useState(dados.perfil.data_saldo_inicial)
   const [nome, setNome] = useState(dados.perfil.nome)
   const [novaTag, setNovaTag] = useState(''), [cor, setCor] = useState('#2346c7')
   const [erro, setErro] = useState('')
+  const [novaPrev, setNovaPrev] = useState(''), [valorPrev, setValorPrev] = useState('')
+  const total = totalPrevisto(dados)
   const tentar = (f: () => Promise<void>) => async () => { setErro(''); try { await f() } catch (e) { setErro((e as Error).message) } }
 
   return <>
@@ -26,6 +28,19 @@ export function Ajustes() {
         ok(await sb.from('perfis').update({ saldo_inicial: v, data_saldo_inicial: data, nome: nome.trim() }).eq('id', dados.perfil.id))
         await recarregar(); avisar('Ajustes salvos.')
       })}>Salvar</button>
+    </section>
+    <section className="caixa form">
+      <h2>Previsão de diário</h2>
+      <p className="dica">Quanto você espera gastar por mês com gastos variáveis (mercado, transporte, lazer). O total dividido pelos dias do mês vira um diário previsto em cada dia, a partir de amanhã. Você liga e desliga a previsão em Saldos, Horizonte e Totais.</p>
+      <ul className="linhas">{dados.previsoes.map(p => <li key={p.id}><b>{p.descricao}</b><span className="vao" />{brl(p.valor_mensal)}
+        <button className="leve" onClick={tentar(async () => { ok(await sb.from('previsoes_diario').delete().eq('id', p.id)); await recarregar() })}>Excluir</button></li>)}</ul>
+      <div className="linha"><input aria-label="Gasto mensal previsto" placeholder="Ex.: Mercado" value={novaPrev} onChange={e => setNovaPrev(e.target.value)} maxLength={80} />
+        <input aria-label="Valor por mês (R$)" placeholder="R$ por mês" inputMode="decimal" value={valorPrev} onChange={e => setValorPrev(e.target.value)} />
+        <button onClick={tentar(async () => {
+          const v = lerValor(valorPrev); if (!novaPrev.trim()) parar('Informe o gasto.'); if (!(v > 0)) parar('Informe um valor maior que zero.')
+          ok(await sb.from('previsoes_diario').insert({ descricao: novaPrev.trim(), valor_mensal: v })); setNovaPrev(''); setValorPrev(''); await recarregar()
+        })}>Adicionar</button></div>
+      {total > 0 && <p>Total por mês: <b>{brl(total)}</b> · cerca de <b>{brl(total / 30)}</b> por dia{!dados.perfil.mostrar_previsao && ' (a previsão está desligada)'}</p>}
     </section>
     <section className="caixa form">
       <h2>Tags</h2>

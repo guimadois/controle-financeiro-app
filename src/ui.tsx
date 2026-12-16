@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Dados } from './lib'
-import { msgErro } from './lib'
+import { msgErro, sb } from './lib'
 import type { Dia } from './projecao'
 
 export type Ctx = {
@@ -49,3 +49,15 @@ export function Campo({ rotulo, children, dica }: { rotulo: string; children: Re
 }
 export const Titulo = ({ children, extra }: { children: ReactNode; extra?: ReactNode }) => <header className="topo"><h1>{children}</h1><span className="vao" />{extra}</header>
 export const Vazio = ({ children }: { children: ReactNode }) => <p className="vazio">{children}</p>
+
+/** Liga e desliga os diários previstos em todas as telas (fica salvo no perfil). */
+export function AlternarPrevisao() {
+  const { dados, recarregar } = useApp()
+  const [ocupado, setOcupado] = useState(false)
+  const total = dados.previsoes.reduce((a, p) => a + p.valor_mensal, 0)
+  if (!total) return null
+  return <label className="marcar alterna-previsao"><input type="checkbox" disabled={ocupado} checked={dados.perfil.mostrar_previsao} onChange={async e => {
+    setOcupado(true)
+    try { const { error } = await sb.from('perfis').update({ mostrar_previsao: e.target.checked }).eq('id', dados.perfil.id); if (error) throw error; await recarregar() } finally { setOcupado(false) }
+  }} /> Incluir diários previstos</label>
+}
