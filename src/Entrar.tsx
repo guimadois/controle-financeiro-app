@@ -13,8 +13,9 @@ export function Entrar() {
   }
   return (
     <main className="entrar">
+      <div className="capa"><h1>Controle financeiro</h1><p>O saldo da sua conta, dia a dia, nos próximos 12 meses.</p></div>
       <form onSubmit={entrar} className="caixa">
-        <h1>Controle financeiro</h1>
+        <h2>Entrar</h2>
         <label className="campo"><span>E-mail</span><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
         <label className="campo"><span>Senha</span><input type="password" autoComplete="current-password" value={senha} onChange={e => setSenha(e.target.value)} required /></label>
         <p className="erro" role="alert">{erro}</p>
