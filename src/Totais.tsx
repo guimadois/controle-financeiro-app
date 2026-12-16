@@ -27,7 +27,7 @@ export function Totais() {
     </div></>}>Totais <small>{nomeMes(mes)}</small></Titulo>
     <div className="cartoes">{cartoes.map(([n, v, d, c]) => <section key={n} className="caixa"><h2>{n}</h2><p className={'grande ' + (c || '')}>{v}</p><small>{d}</small></section>)}</div>
     <section className="caixa"><h2>Movimentações do mês</h2><dl className="lista">
-      {([['Entradas', t.entradas], ['Saídas', t.saidas], ['Diários', t.diarios], ['Diários previstos', t.diariosPrevistos], ['Faturas de cartão', t.faturas], ['Economias', t.economias], ['Resgates', t.resgates]] as const).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{brl(v)}</dd></div>)}
+      {([['Entradas', t.entradas, 'entrada'], ['Saídas', t.saidas, 'saida'], ['Diários', t.diarios, 'diario'], ['Diários previstos', t.diariosPrevistos, 'diario'], ['Faturas de cartão', t.faturas, 'cartao'], ['Economias', t.economias, 'economia'], ['Resgates', t.resgates, 'resgate']] as const).map(([n, v, k]) => <div key={n}><dt><i style={{ color: `var(--${k})` }} />{n}</dt><dd>{brl(v)}</dd></div>)}
     </dl></section>
   </>
 }

@@ -11,6 +11,8 @@ export function Ajustes() {
   const [erro, setErro] = useState('')
   const [novaPrev, setNovaPrev] = useState(''), [valorPrev, setValorPrev] = useState('')
   const total = totalPrevisto(dados)
+  const [tema, setTema] = useState(() => localStorage.getItem('tema') || 'escuro')
+  function mudarTema(t: string) { localStorage.setItem('tema', t); setTema(t); (window as unknown as { aplicarTema: () => void }).aplicarTema() }
   const tentar = (f: () => Promise<void>) => async () => { setErro(''); try { await f() } catch (e) { setErro((e as Error).message) } }
 
   return <>
@@ -49,6 +51,13 @@ export function Ajustes() {
       <div className="linha"><input aria-label="Nova tag" placeholder="Nova tag" value={novaTag} onChange={e => setNovaTag(e.target.value)} maxLength={40} />
         <input type="color" aria-label="Cor" value={cor} onChange={e => setCor(e.target.value)} />
         <button onClick={tentar(async () => { if (!novaTag.trim()) parar('Informe o nome da tag.'); ok(await sb.from('tags').insert({ nome: novaTag.trim(), cor })); setNovaTag(''); await recarregar() })}>Adicionar</button></div>
+    </section>
+    <section className="caixa form">
+      <h2>Aparência</h2>
+      <fieldset className="temas" style={{ border: 0, padding: 0, margin: 0 }}><legend className="dica">Tema (fica salvo neste aparelho)</legend>
+        {([['escuro', 'Escuro'], ['claro', 'Claro'], ['sistema', 'Usar o do sistema']] as const).map(([id, nome]) =>
+          <label key={id}><input type="radio" name="tema" checked={tema === id} onChange={() => mudarTema(id)} />{nome}</label>)}
+      </fieldset>
     </section>
     <p className="erro" role="alert">{erro}</p>
   </>
