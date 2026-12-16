@@ -39,5 +39,6 @@ export async function carregarDados(sb) {
     { tipo: 'resgate', descricao: 'Resgate para viagem', valor: 1000, data: dia(10, 3), investimento_id: cdb.id },
     { tipo: 'entrada', descricao: '13º salário', valor: 4250, data: dia(20, 11 - (mes - 1) < 0 ? 12 : 12 - mes) },
   ]).select('id,descricao'))
+  ok(await sb.from('previsoes_diario').insert([{ descricao: 'Mercado e padaria', valor_mensal: 900 }, { descricao: 'Transporte', valor_mensal: 400 }, { descricao: 'Lazer', valor_mensal: 500 }]))
   ok(await sb.from('movimentacao_tags').insert({ movimentacao_id: movs.find(m => m.descricao === 'Restaurante').id, tag_id: lazer.id }))
 }

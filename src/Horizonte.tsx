@@ -1,5 +1,5 @@
 import { brl, curto, mesCurto, somarMeses } from './lib'
-import { Titulo, useApp } from './ui'
+import { AlternarPrevisao, Titulo, useApp } from './ui'
 
 /** Mapa de calor do saldo diário nos próximos 12 meses. */
 export function Horizonte() {
@@ -12,7 +12,7 @@ export function Horizonte() {
   const cor = (s: number) => s < 0 ? `rgb(176 18 56 / ${0.25 + 0.75 * Math.min(1, -s / max)})` : `rgb(18 105 47 / ${0.12 + 0.78 * Math.min(1, s / max)})`
 
   return <>
-    <Titulo>Horizonte <small>próximos 12 meses</small></Titulo>
+    <Titulo extra={<AlternarPrevisao />}>Horizonte <small>próximos 12 meses</small></Titulo>
     {menor && <p className="dica">Menor saldo no período: <b className={menor.saldo < 0 ? 'neg' : ''}>{brl(menor.saldo)}</b> em {menor.data.split('-').reverse().join('/')}. Saldo em {mesCurto(meses[11])}: <b>{brl(futuros.at(-1)?.saldo || 0)}</b>.</p>}
     <div className="rola caixa"><table className="calor">
       <thead><tr><th scope="col">Dia</th>{meses.map(m => <th key={m} scope="col">{mesCurto(m)}</th>)}</tr></thead>

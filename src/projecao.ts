@@ -61,6 +61,8 @@ export type Dia = {
   itens: Lancamento[]
   /** Compras no cartão feitas neste dia, uma a uma. */
   compras: Lancamento[]
+  /** Gasto variável estimado para o dia (previsão de diário). Só em dias futuros, e só se pedida. */
+  diarioPrevisto: number
 }
 
 export type Entrada = {
@@ -72,6 +74,10 @@ export type Entrada = {
   recorrencias?: Recorrencia[]
   excecoes?: Excecao[]
   cartoes?: Cartao[]
+  /** Previsão de diário: quanto se espera gastar por mês em gastos variáveis. Vale a partir de `previsaoDesde`. */
+  previsaoMensal?: number
+  /** Primeiro dia com previsão (normalmente amanhã): o passado já tem os diários reais. */
+  previsaoDesde?: string
 }
 
 // ---------- datas ----------
@@ -153,7 +159,7 @@ export function projetar(e: Entrada): Dia[] {
 
   const dias = new Map<string, Dia>()
   for (let d = e.dataSaldoInicial; d <= e.ate; d = somarDias(d, 1))
-    dias.set(d, { data: d, entrada: 0, saida: 0, diario: 0, compraCartao: 0, fatura: 0, economia: 0, resgate: 0, saldo: 0, itens: [], compras: [] })
+    dias.set(d, { data: d, entrada: 0, saida: 0, diario: 0, compraCartao: 0, fatura: 0, economia: 0, resgate: 0, saldo: 0, itens: [], compras: [], diarioPrevisto: 0 })
 
   const faturas = new Map<string, Lancamento>() // chave: cartão + vencimento
   for (const l of todos) {
@@ -174,12 +180,23 @@ export function projetar(e: Entrada): Dia[] {
   }
   for (const f of faturas.values()) { const dia = dias.get(f.data); if (dia) somarNoDia(dia, f) }
 
+  if (e.previsaoMensal && e.previsaoMensal > 0 && e.previsaoDesde)
+    for (const dia of dias.values()) if (dia.data >= e.previsaoDesde) dia.diarioPrevisto = previsaoDoDia(e.previsaoMensal, dia.data)
+
   let saldo = centavos(e.saldoInicial)
   for (const dia of dias.values()) {
     for (const l of dia.itens) saldo += SOMA[l.tipo] * centavos(l.valor)
+    saldo -= centavos(dia.diarioPrevisto)
     dia.saldo = reais(saldo)
   }
   return [...dias.values()]
+}
+
+/** Gasto mensal ÷ dias do mês, em centavos; a sobra do arredondamento vai nos primeiros dias, e o mês fecha exato. */
+export function previsaoDoDia(mensal: number, data: string) {
+  const { ano, mes, dia } = partes(data), n = diasNoMes(ano, mes), total = centavos(mensal)
+  const base = Math.floor(total / n), sobra = total - base * n
+  return reais(base + (dia <= sobra ? 1 : 0))
 }
 
 function somarNoDia(dia: Dia, l: Lancamento) {
@@ -191,7 +208,7 @@ function somarNoDia(dia: Dia, l: Lancamento) {
 // ---------- totais ----------
 
 export type TotaisDoMes = {
-  entradas: number; saidas: number; diarios: number; faturas: number; economias: number; resgates: number
+  entradas: number; saidas: number; diarios: number; diariosPrevistos: number; faturas: number; economias: number; resgates: number
   performance: number; sobraAntesDeInvestir: number; percentualEconomizado: number
   custoDeVida: number; diarioMedio: number; saldoFinal: number
 }
@@ -201,14 +218,14 @@ export function totaisDoMes(dias: Dia[], mes: string, hoje: string): TotaisDoMes
   const doMes = dias.filter(d => d.data.startsWith(mes))
   const s = (f: (d: Dia) => number) => reais(doMes.reduce((a, d) => a + centavos(f(d)), 0))
   const entradas = s(d => d.entrada), saidas = s(d => d.saida), diarios = s(d => d.diario)
-  const faturas = s(d => d.fatura), economias = s(d => d.economia), resgates = s(d => d.resgate)
-  const custoDeVida = reais(centavos(saidas) + centavos(diarios) + centavos(faturas))
+  const faturas = s(d => d.fatura), economias = s(d => d.economia), resgates = s(d => d.resgate), diariosPrevistos = s(d => d.diarioPrevisto)
+  const custoDeVida = reais(centavos(saidas) + centavos(diarios) + centavos(diariosPrevistos) + centavos(faturas))
   const sobra = reais(centavos(entradas) - centavos(custoDeVida))
   const { ano, mes: m } = partes(mes + '-01')
   const passados = hoje.slice(0, 7) > mes ? diasNoMes(ano, m) : hoje.slice(0, 7) === mes ? partes(hoje).dia : 0
   const diariosAteHoje = reais(doMes.filter(d => d.data <= hoje).reduce((a, d) => a + centavos(d.diario), 0))
   return {
-    entradas, saidas, diarios, faturas, economias, resgates, custoDeVida,
+    entradas, saidas, diarios, diariosPrevistos, faturas, economias, resgates, custoDeVida,
     sobraAntesDeInvestir: sobra,
     performance: reais(centavos(sobra) - centavos(economias)),
     percentualEconomizado: entradas > 0 ? economias / entradas : 0,

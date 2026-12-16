@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { brl, nomeMes, somarMeses } from './lib'
 import { totaisDoMes } from './projecao'
-import { Titulo, useApp } from './ui'
+import { AlternarPrevisao, Titulo, useApp } from './ui'
 
 const pct = (n: number) => (n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'
 
@@ -20,14 +20,14 @@ export function Totais() {
     ['Saldo no fim do mês', brl(t.saldoFinal), '', t.saldoFinal < 0 ? 'neg' : undefined],
   ]
   return <>
-    <Titulo extra={<div className="navega">
+    <Titulo extra={<><AlternarPrevisao /><div className="navega">
       <button aria-label="Mês anterior" onClick={() => setMes(somarMeses(mes, -1))}><ChevronLeft size={18} /></button>
       <button onClick={() => setMes(hoje.slice(0, 7))}>Hoje</button>
       <button aria-label="Próximo mês" onClick={() => setMes(somarMeses(mes, 1))}><ChevronRight size={18} /></button>
-    </div>}>Totais <small>{nomeMes(mes)}</small></Titulo>
+    </div></>}>Totais <small>{nomeMes(mes)}</small></Titulo>
     <div className="cartoes">{cartoes.map(([n, v, d, c]) => <section key={n} className="caixa"><h2>{n}</h2><p className={'grande ' + (c || '')}>{v}</p><small>{d}</small></section>)}</div>
     <section className="caixa"><h2>Movimentações do mês</h2><dl className="lista">
-      {([['Entradas', t.entradas], ['Saídas', t.saidas], ['Diários', t.diarios], ['Faturas de cartão', t.faturas], ['Economias', t.economias], ['Resgates', t.resgates]] as const).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{brl(v)}</dd></div>)}
+      {([['Entradas', t.entradas], ['Saídas', t.saidas], ['Diários', t.diarios], ['Diários previstos', t.diariosPrevistos], ['Faturas de cartão', t.faturas], ['Economias', t.economias], ['Resgates', t.resgates]] as const).map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{brl(v)}</dd></div>)}
     </dl></section>
   </>
 }

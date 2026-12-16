@@ -99,3 +99,14 @@ test('não dá para apagar investimento ou cartão que tem lançamentos', () => 
   await q(`insert into movimentacoes (tipo, descricao, valor, data, investimento_id) values ('economia', 'Aporte', 500, '2027-01-01', $1)`, [i])
   await falha('delete from investimentos where id = $1', [i], /foreign key/)
 }))
+
+test('previsão de diário: só a própria pessoa vê, e o valor é positivo', () => sessao(async ({ como, q, falha }) => {
+  await como(A)
+  await q(`insert into previsoes_diario (descricao, valor_mensal) values ('Mercado', 1200)`)
+  await falha(`insert into previsoes_diario (descricao, valor_mensal) values ('x', 0)`, [], /check/)
+  assert.equal((await q('select mostrar_previsao from perfis'))[0].mostrar_previsao, true)
+  await como(B)
+  assert.equal((await q('select * from previsoes_diario')).length, 0)
+  await como('anonimo')
+  await falha('select * from previsoes_diario', [], /permission denied/)
+}))

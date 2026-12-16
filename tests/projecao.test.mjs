@@ -1,7 +1,7 @@
 // Regras do motor de projeção. Não usa banco: roda direto no Node (22.18+ lê TypeScript).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dataNoMes, expandir, projetar, saldoInvestimentos, totaisDoMes, vencimentoDaCompra } from '../src/projecao.ts'
+import { dataNoMes, expandir, previsaoDoDia, projetar, saldoInvestimentos, totaisDoMes, vencimentoDaCompra } from '../src/projecao.ts'
 
 const L = (tipo, valor, data, extra = {}) => ({ id: `${tipo}-${data}-${valor}`, tipo, descricao: tipo, valor, data, ...extra })
 const dia = (dias, data) => dias.find(d => d.data === data)
@@ -153,4 +153,28 @@ test('horizonte de 12 meses com salário e aluguel recorrentes', () => {
   ] })
   assert.equal(dias.length, 365)
   assert.equal(dias.at(-1).saldo, 36000)
+})
+
+test('previsão de diário: gasto mensal dividido pelos dias do mês, fechando o mês exato', () => {
+  assert.equal(previsaoDoDia(3000, '2027-01-10'), 96.78) // 3000 / 31 = 96,774…: os 24 primeiros dias levam 1 centavo a mais
+  assert.equal(previsaoDoDia(3000, '2027-01-31'), 96.77)
+  assert.equal(previsaoDoDia(2800, '2027-02-15'), 100)
+  const soma = Array.from({ length: 31 }, (_, i) => Math.round(previsaoDoDia(3000, `2027-01-${String(i + 1).padStart(2, '0')}`) * 100)).reduce((a, b) => a + b)
+  assert.equal(soma, 300000)
+})
+
+test('previsão de diário só nos dias a partir de previsaoDesde, e entra no saldo e no custo de vida', () => {
+  const base = { saldoInicial: 10000, dataSaldoInicial: '2027-02-01', ate: '2027-03-31', lancamentos: [L('diario', 50, '2027-02-03')] }
+  const sem = projetar(base)
+  const com = projetar({ ...base, previsaoMensal: 2800, previsaoDesde: '2027-02-15' })
+  assert.equal(dia(com, '2027-02-14').diarioPrevisto, 0)
+  assert.equal(dia(com, '2027-02-15').diarioPrevisto, 100)
+  assert.equal(dia(com, '2027-02-28').saldo, 10000 - 50 - 14 * 100)
+  assert.equal(dia(com, '2027-03-31').saldo, 10000 - 50 - 1400 - 2800)
+  assert.equal(dia(sem, '2027-03-31').saldo, 9950)
+  const t = totaisDoMes(com, '2027-02', '2027-02-14')
+  assert.equal(t.diariosPrevistos, 1400)
+  assert.equal(t.diarios, 50)
+  assert.equal(t.custoDeVida, 1450)
+  assert.equal(totaisDoMes(sem, '2027-02', '2027-02-14').diariosPrevistos, 0)
 })

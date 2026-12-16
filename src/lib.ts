@@ -3,12 +3,13 @@ import type { Cartao, Excecao, Frequencia, Lancamento, Recorrencia, Tipo } from 
 
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
-export type Perfil = { id: string; nome: string; saldo_inicial: number; data_saldo_inicial: string }
+export type Perfil = { id: string; nome: string; saldo_inicial: number; data_saldo_inicial: string; mostrar_previsao: boolean }
+export type PrevisaoDiario = { id: string; descricao: string; valor_mensal: number }
 export type Investimento = { id: string; nome: string; tipo: string; instituicao: string; ativo: boolean }
 export type Tag = { id: string; nome: string; cor: string }
 export type Dados = {
   perfil: Perfil; cartoes: (Cartao & { ativo: boolean })[]; investimentos: Investimento[]; tags: Tag[]
-  lancamentos: Lancamento[]; recorrencias: Recorrencia[]; excecoes: Excecao[]
+  lancamentos: Lancamento[]; recorrencias: Recorrencia[]; excecoes: Excecao[]; previsoes: PrevisaoDiario[]
   tagsDe: Map<string, string[]> // movimentação ou regra -> ids de tags
 }
 
@@ -46,8 +47,8 @@ function ok<T>({ data, error }: { data: T | null; error: unknown }): T { if (err
 
 /** Lê tudo da pessoa. É pouco dado: lançamentos de alguns anos cabem com folga no navegador. */
 export async function carregar(): Promise<Dados> {
-  const [perfil, cartoes, investimentos, tags, movs, regras, excecoes, mt, rt] = await Promise.all([
-    sb.from('perfis').select('id,nome,saldo_inicial,data_saldo_inicial').single(),
+  const [perfil, cartoes, investimentos, tags, movs, regras, excecoes, mt, rt, previsoes] = await Promise.all([
+    sb.from('perfis').select('id,nome,saldo_inicial,data_saldo_inicial,mostrar_previsao').single(),
     sb.from('cartoes').select('*').order('nome'),
     sb.from('investimentos').select('*').order('nome'),
     sb.from('tags').select('*').order('nome'),
@@ -56,6 +57,7 @@ export async function carregar(): Promise<Dados> {
     sb.from('recorrencia_excecoes').select('*'),
     sb.from('movimentacao_tags').select('movimentacao_id,tag_id'),
     sb.from('recorrencia_tags').select('recorrencia_id,tag_id'),
+    sb.from('previsoes_diario').select('id,descricao,valor_mensal').order('criado_em'),
   ])
   const tagsDe = new Map<string, string[]>()
   const ligar = (id: string, tag: string) => tagsDe.set(id, [...(tagsDe.get(id) || []), tag])
@@ -74,8 +76,10 @@ export async function carregar(): Promise<Dados> {
       numParcelas: r.num_parcelas, cartaoId: r.cartao_id, investimentoId: r.investimento_id, totalFatura: r.total_fatura,
     })),
     excecoes: ok(excecoes).map((e: Linha) => ({ recorrenciaId: e.recorrencia_id, dataOriginal: e.data_original, novaData: e.nova_data, novoValor: e.novo_valor == null ? null : Number(e.novo_valor), cancelada: e.cancelada })),
+    previsoes: ok(previsoes).map((p: Linha) => ({ ...p, valor_mensal: Number(p.valor_mensal) })) as PrevisaoDiario[],
     tagsDe,
   }
 }
 
 export { ok }
+export const totalPrevisto = (d: Dados) => d.previsoes.reduce((a, p) => a + Math.round(p.valor_mensal * 100), 0) / 100
