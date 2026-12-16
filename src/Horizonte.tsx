@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { brl, curto, mesCurto, somarMeses } from './lib'
 import { AlternarPrevisao, Titulo, useApp } from './ui'
 
@@ -9,8 +10,8 @@ export function Horizonte() {
   const futuros = dias.filter(d => d.data >= hoje)
   const max = Math.max(1, ...futuros.map(d => Math.abs(d.saldo)))
   const menor = futuros.reduce((m, d) => (!m || d.saldo < m.saldo ? d : m), futuros[0])
-  // Sobre o fundo escuro, o texto branco tem contraste em qualquer intensidade.
-  const cor = (s: number) => s < 0 ? `rgb(220 38 38 / ${0.3 + 0.7 * Math.min(1, -s / max)})` : `rgb(5 150 105 / ${0.15 + 0.75 * Math.min(1, s / max)})`
+  // Intensidade de 0 a 1; a cor e a faixa de opacidade vêm do tema (estilo.css).
+  const forca = (s: number) => Math.min(1, Math.abs(s) / max)
 
   return <>
     <Titulo extra={<AlternarPrevisao />}>Horizonte <small>próximos 12 meses</small></Titulo>
@@ -21,7 +22,7 @@ export function Horizonte() {
       <tbody>{Array.from({ length: 31 }, (_, i) => i + 1).map(n => <tr key={n}><th scope="row">{n}</th>
         {meses.map(m => { const data = `${m}-${String(n).padStart(2, '0')}`, d = porData.get(data)
           if (!d) return <td key={m} className="fora" />
-          return <td key={m} className={data === hoje ? 'hoje' : ''} style={{ background: cor(d.saldo) }} title={`${data.split('-').reverse().join('/')}: ${brl(d.saldo)}`} onClick={() => abrirDia(data)}>{curto(d.saldo)}</td>
+          return <td key={m} className={(d.saldo < 0 ? 'negativo ' : '') + (data === hoje ? 'hoje' : '')} style={{ '--a': forca(d.saldo) } as CSSProperties} title={`${data.split('-').reverse().join('/')}: ${brl(d.saldo)}`} onClick={() => abrirDia(data)}>{curto(d.saldo)}</td>
         })}</tr>)}</tbody>
     </table></div>
   </>
